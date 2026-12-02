@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Agent Orchestrator – routes requests to specialized agents (CrewAI 0.175.0)."""
 import os
+from pathlib import Path
 import time
 import logging
 import re
@@ -16,7 +17,7 @@ from agents.reporting_agent import get_reporting_agent
 from agents.diagram_agent import get_diagram_agent
 from agents.router import try_route
 
-load_dotenv('/home/denispy/project-agent-system/.env', override=True)
+load_dotenv(str(Path(__file__).resolve().parent.parent.parent / '.env'), override=True)
 _logger = logging.getLogger(__name__)
 
 def _valid_key(key):

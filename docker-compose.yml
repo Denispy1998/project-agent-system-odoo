@@ -1,0 +1,134 @@
+# =============================================================================
+# docker-compose.yml — Full stack for Agent Ecosystem v4.0.0-alpha
+# =============================================================================
+# Usage:
+#   cp .env.example .env    # then edit .env (Groq key, DB creds)
+#   docker compose up --build -d
+#   docker compose exec odoo odoo -d odoo -i meu_assistente_ia --stop-after-init
+#   docker compose exec agents python sync_tools.py --company_id=1
+#   open http://localhost:8069/assistente
+#
+# Notes:
+#   - Odoo init is manual (step above) because -i must run once, not on every boot.
+#   - Postgres and Odoo filestore are persisted in named volumes.
+#   - The module is bind-mounted (read-only) so `docker compose restart odoo`
+#     picks up code changes without rebuilding.
+# =============================================================================
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: pas-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - pas-net
+
+  odoo:
+    image: odoo:19
+    container_name: pas-odoo
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${ODOO_PORT:-8069}:8069"
+    environment:
+      HOST: postgres
+      USER: ${DB_USER}
+      PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./odoo-module:/mnt/extra-addons/meu_assistente_ia:ro
+      - odoo-data:/var/lib/odoo
+      - ./scripts/odoo19.conf.docker:/etc/odoo/odoo.conf:ro
+    networks:
+      - pas-net
+
+  agents:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.agents
+    image: pas-agents:4.0.0
+    container_name: pas-agents
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - odoo
+    ports:
+      - "127.0.0.1:${FASTAPI_PORT:-8001}:8001"
+    env_file:
+      - .env
+    environment:
+      ODOO_URL: "http://odoo:8069"
+      DB_HOST: "postgres"
+      MCP_ODOO_URL: "http://mcp-odoo:8002"
+      MCP_JIRA_URL: "http://mcp-jira:8003"
+    volumes:
+      - ./agent:/app/agent:ro
+      - ./tests:/app/tests:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8001/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    networks:
+      - pas-net
+
+  mcp-odoo:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.agents
+    image: pas-agents:4.0.0
+    container_name: pas-mcp-odoo
+    restart: unless-stopped
+    depends_on:
+      - odoo
+    command: ["python", "mcp_odoo_server.py"]
+    working_dir: /app/agent
+    ports:
+      - "127.0.0.1:${MCP_ODOO_PORT:-8002}:8002"
+    env_file:
+      - .env
+    environment:
+      ODOO_URL: "http://odoo:8069"
+    volumes:
+      - ./agent:/app/agent:ro
+    networks:
+      - pas-net
+
+  mcp-jira:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.agents
+    image: pas-agents:4.0.0
+    container_name: pas-mcp-jira
+    restart: unless-stopped
+    command: ["python", "mcp_jira_server.py"]
+    working_dir: /app/agent
+    ports:
+      - "127.0.0.1:${MCP_JIRA_PORT:-8003}:8003"
+    env_file:
+      - .env
+    volumes:
+      - ./agent:/app/agent:ro
+    networks:
+      - pas-net
+
+volumes:
+  pg-data:
+  odoo-data:
+
+networks:
+  pas-net:
+    driver: bridge

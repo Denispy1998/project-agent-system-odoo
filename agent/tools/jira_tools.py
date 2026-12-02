@@ -3,10 +3,11 @@
 import os
 import requests
 import base64
+from pathlib import Path
 from dotenv import load_dotenv
 from crewai.tools import tool
 
-load_dotenv('/home/denispy/project-agent-system/.env', override=True)
+load_dotenv(str(Path(__file__).resolve().parent.parent.parent / '.env'), override=True)
 
 JIRA_URL = os.getenv("JIRA_URL")
 JIRA_EMAIL = os.getenv("JIRA_EMAIL")

@@ -18,7 +18,7 @@ import litellm
 
 _logger = logging.getLogger(__name__)
 
-_ENV_PATH = Path("/home/denispy/project-agent-system/.env")
+_ENV_PATH = Path(__file__).resolve().parent.parent.parent / ".env"
 load_dotenv(_ENV_PATH)
 
 _MERMAID_MODEL = os.getenv("MERMAID_MODEL", "groq/qwen/qwen3.8-27b")

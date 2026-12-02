@@ -1,13 +1,15 @@
-crewai==0.175.0
-langchain==0.3.27
-langchain-community==0.3.27
-langchain-groq==0.2.4
-langchain-openai==0.3.30
-langchain-anthropic==0.3.19
-litellm==1.74.9
-fastapi==0.115.6
-uvicorn==0.34.0
-python-dotenv==1.0.1
-pydantic>=2.12.0
-mcp>=2.3.0
-crewai>=0.175.0
+# ⚠️  DEPRECATED — DO NOT INSTALL FROM THIS FILE
+# =============================================
+# This file is intentionally a stub. The real, certified requirements live
+# at the repository root:
+#
+#   requirements.txt       -> direct dependencies (pinned to certified versions)
+#   requirements-lock.txt  -> full byte-for-byte lock (181 packages)
+#
+# Historical note: this file used to contain an unpinned `mcp>=2.3.0` and
+# a duplicated `crewai` entry, which caused non-reproducible installs.
+# See commit history for the migration rationale.
+#
+# Correct install command (from repository root):
+#   pip install -r requirements.txt          # flexible
+#   pip install -r requirements-lock.txt     # exact reproduction

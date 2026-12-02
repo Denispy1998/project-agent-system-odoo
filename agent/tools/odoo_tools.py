@@ -8,13 +8,14 @@ import os
 import logging
 import threading
 import contextvars
+from pathlib import Path
 from datetime import datetime, timedelta
 from dotenv import load_dotenv
 from crewai.tools import tool
 
 _logger = logging.getLogger(__name__)
 
-load_dotenv('/home/denispy/project-agent-system/.env')
+load_dotenv(str(Path(__file__).resolve().parent.parent.parent / '.env'))
 
 ODOO_URL = os.getenv("ODOO_URL", "http://localhost:8069")
 ODOO_DB = os.getenv("ODOO_DB", "odoo")

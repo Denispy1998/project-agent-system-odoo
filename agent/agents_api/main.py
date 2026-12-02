@@ -5,8 +5,9 @@ from fastapi import FastAPI
 from pydantic import BaseModel, Field
 import os
 import sys
+from pathlib import Path
 import time
-sys.path.append('/home/denispy/project-agent-system')
+sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 from agents.orchestrator import run_orchestrator
 from tools.odoo_tools import verify_user_is_manager, _call as _odoo_call

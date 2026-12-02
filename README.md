@@ -1,75 +1,106 @@
-# 🌐 Ecossistema Multiagente de IA para Gestão de Projetos (v4.0.0-alpha)
+# Agent Ecosystem - Multi-Agent Project Management (v4.0.0-alpha)
 
-[![Odoo 19](https://img.shields.io/badge/Odoo-19-875A7B.svg)](https://www.odoo.com/)
-[![CrewAI](https://img.shields.io/badge/CrewAI-0.175.0-FF6B6B.svg)](https://github.com/joaomdmoura/crewAI)
-[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115.6-009688.svg)](https://fastapi.tiangolo.com/)
-[![Jira](https://img.shields.io/badge/Jira-REST_API-0052CC.svg)](https://developer.atlassian.com/cloud/jira/platform/rest/v3/)
-[![Tests](https://img.shields.io/badge/Tests-48%20Passed-success.svg)]()
-[![Certification](https://img.shields.io/badge/Certification-30%2F30-brightgreen.svg)]()
+Odoo 19 + FastAPI + CrewAI + MCP. 6 agents, 26 tools, multi-tenant,
+RBAC in 2 layers, tool governance, telemetry. Certified 30/30 by
+`tests/certify.py`.
 
-Este repositório contém o código-fonte do ecossistema multiagente de Inteligência Artificial desenvolvido para a dissertação do Mestrado em Engenharia Informática e de Computadores (MEIC) do Instituto Superior Técnico (IST).
+## Quick Start
 
-O objetivo principal é integrar agentes autónomos baseados em LLMs diretamente na plataforma ERP **Odoo 19**, automatizando o planeamento, execução e tomada de decisão na gestão de projetos, com integração nativa ao **Jira**.
+Two paths. Pick one.
 
----
+### Path A - Native install (recommended for development)
 
-## ✨ Funcionalidades Principais
+Prerequisites: Ubuntu 24.04 (or WSL2), Python 3.12, PostgreSQL 18,
+sudo, internet.
 
-* **6 Agentes Especializados:** Project Manager, Team Member, Reporting, Diagram, Planning e Risk.
-* **26 Ferramentas MCP:** 21 ferramentas Odoo (CRUD, riscos, diagramas, macros) + 5 ferramentas Jira, todas expostas via **Model Context Protocol (MCP) Server**.
-* **Multi-LLM Integrado (Gratuito):** Suporte nativo para **Groq** (Qwen 3.8), **Google Gemini** (3.6 Flash) e **OpenRouter** (Nemotron 3 Ultra), com fallback automático em caso de falha ou rate limit.
-* **Router Híbrido (Regex + LLM):** ~90% dos comandos comuns são resolvidos localmente (latência de 0.05s) sem gastar tokens de LLM. O fallback para o CrewAI só acontece para pedidos complexos.
-* **BackOffice de Governança:** Menu nativo no Odoo para gestão dinâmica de *System Prompts* (Templates).
-* **Controlo de Acesso (RBAC) em 2 Camadas:** Validação na interface Odoo e verificação *server-side* (FastAPI).
-* **Cache Inteligente:** Sistema de cache em memória (TTL de 5 min) com *invalidação automática* em operações de escrita.
-* **Blindagem Thread-Safe:** Conexão XML-RPC isolada por thread (`threading.local()`).
+    git clone https://github.com/Denispy1998/project-agent-system-odoo.git
+    cd project-agent-system-odoo
+    bash install.sh
+    nano .env
+    bash scripts/start_all.sh
+    # Open http://localhost:8069/assistente  (login: admin / admin)
 
-* **Multi-Tenancy e Workspaces:** Isolamento total de dados por Organização (res.company), Workspace (ai.workspace) e Agentes (ai.agent).
-* **Governança e Lifecycle:** Interface no Odoo para gerir Agentes, Tools (MCP) e Monitorização (Telemetria de tokens e execução). Botões Start/Stop para controlo de execução.
-* **Tool Governance:** As permissões atribuídas aos agentes na UI (aba Tools) são estritamente aplicadas no backend.
-* **MCP Adapter:** Ponte dinâmica entre CrewAI e os servidores MCP (Odoo e Jira), permitindo a expansão para qualquer sistema externo.
+Stop: `bash scripts/stop_all.sh`
 
-## 🏗️ Arquitetura
+### Path B - Docker (one-command stack)
 
-O sistema assenta numa arquitetura de 4 camadas:
-1. **Interface:** Módulo Odoo 19 (HTML/CSS/JS) e BackOffice de Governança (Workspaces, Agentes, Monitorização).
-2. **Orquestração:** Microserviço FastAPI (Python 3.12) + CrewAI (0.175.0) + Multi-LLM (Groq, Gemini, OpenRouter).
-3. **MCP Layer:** Servidores MCP (Odoo na porta 8002, Jira na porta 8003) que expõem ferramentas via SSE.
-4. **Base de Dados:** PostgreSQL 18 (isolamento por company_id).
+Prerequisites: Docker + Docker Compose v2.
 
-## 🚀 Quick Start
+    git clone https://github.com/Denispy1998/project-agent-system-odoo.git
+    cd project-agent-system-odoo
+    cp .env.example .env
+    docker compose up --build -d
+    docker compose exec odoo odoo -d odoo -i meu_assistente_ia --stop-after-init
+    docker compose exec agents python sync_tools.py --company_id=1
+    # Open http://localhost:8069/assistente
 
-### Pré-requisitos
-* Odoo 19 (Community) a correr na porta `8069`.
-* Python 3.12 e PostgreSQL 18.
-* Chaves de API para: `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`.
-* Credenciais do Jira: `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`.
+## Architecture
 
-### Configuração
-1. Clonar o repositório: `git clone https://github.com/Denispy1998/project-agent-system-odoo.git`
-2. Copiar o `.env.example` para `.env` e preencher as credenciais.
-3. Instalar dependências:
-   `pip install -r agent/agents_api/requirements.txt`
-4. Configurar utilizadores de teste:
-   `python scripts/setup_users.py`
-5. Arrancar o FastAPI:
-   `uvicorn agents_api.main:app --host 127.0.0.1 --port 8001`
+| Layer | Component | Port |
+|-------|-----------|------|
+| 1 | Odoo 19 UI (chat, dashboard, governance) | 8069 |
+| 2 | Odoo module `meu_assistente_ia` (ai.session, ai.agent, ai.workspace, ai.tool, ai.monitorization) | - |
+| 3 | FastAPI orchestrator (`agents_api/main.py`) + CrewAI + hybrid router | 8001 |
+| 4 | MCP servers: Odoo (`mcp_odoo_server.py`) + Jira (`mcp_jira_server.py`) | 8002 / 8003 |
 
-## 🧪 Qualidade e Testes
+Multi-tenancy via `company_id` + `workspace_id` (cookie `cids` read
+server-side). RBAC in 2 layers (Odoo `ir.rule` + FastAPI
+`verify_user_is_manager`). Telemetry in `ai.monitorization` (tokens,
+latency, status).
 
-* **44 Testes Unitários (Pytest):** Cobrem o router, ferramentas e orquestrador.
-* **16 Testes de Integração (Smoke Test):** Validam a comunicação com o Odoo.
-* **Certificação End-to-End (30/30):** Testa os 6 agentes, RBAC, Cache, Guardrails e diagramas.
-* **CI/CD:** GitHub Actions corre o Lint e os testes a cada push.
+## Requirements
 
-## 📚 Documentação Adicional
-* 📄 [Limitações e Rigor Científico](docs/LIMITATIONS.md)
-* 📜 [Changelog de Engenharia](docs/CHANGELOG_TECHNICAL.md)
-* 📐 [Especificações RSL/ASL](docs/specs/)
+- Python 3.12
+- PostgreSQL 18 (PGDG repo: `apt install postgresql-18`)
+- Odoo 19 (`install.sh` clones branch `19.0` into `.odoo/odoo19`)
+- Groq / Gemini / OpenRouter API key (at least one)
 
-## 👨‍🎓 Autor
-**Denilson Fragoso Da Silva Santos** (IST-1113142)
-* Orientador: Prof. Alberto Rodrigues da Silva
-* Instituto Superior Técnico, Universidade de Lisboa
-* Ano Letivo: 2026/2027
+Exact dependency lock: `pip install -r requirements-lock.txt` (181
+packages, byte-for-byte certified). Flexible: `pip install -r requirements.txt`.
+
+## Configuration
+
+All via `.env` (copy from `.env.example`). Key variables:
+
+| Variable | Purpose | Required |
+|----------|---------|:--------:|
+| `GROQ_API_KEY` | LLM provider (primary) | one of 3 |
+| `GEMINI_API_KEY` / `OPENROUTER_API_KEY` | LLM fallbacks | one of 3 |
+| `LLM_MODEL` | Default model (e.g. `groq/llama-3.3-70b-versatile`) | yes |
+| `DB_USER` / `DB_PASSWORD` / `DB_NAME` | PostgreSQL | yes |
+| `ODOO_CONF_PATH` | Generated by `install.sh` | auto |
+| `JIRA_URL` / `JIRA_API_TOKEN` | Optional (disable MCP Jira if blank) | no |
+
+## Testing
+
+    source venv_agents/bin/activate
+    pytest tests/unit/ -v          # 48 unit tests
+    python tests/certify.py        # 30/30 certification
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| `ModuleNotFoundError: mcp.server.mcpserver` | Unpinned `mcp` install | `pip install -r requirements-lock.txt` |
+| `psycopg2.OperationalError: role does not exist` | PG role not created | `bash install.sh` |
+| `Connection refused :8069` | Odoo not started / PG down | `bash scripts/start_all.sh`; `tail -f /tmp/odoo.log` |
+| `groq.APIError: Invalid API key` | `.env` not loaded / wrong key | Check `.env`; VPN off (Norton blocks Groq) |
+| "System Paused" in chat | Session created before agent set to Running | Recreate session in UI |
+| Admin sees other companies | `allowed_company_ids` missing in context | Check `odoo_tools.py` `_call` context injection |
+| `sync_tools.py` fails | No `--company_id` or `.env` missing | `python sync_tools.py --company_id=1` |
+
+## Documentation
+
+- `docs/THESIS_MATERIAL.md` - dissertation material
+- `docs/LIMITATIONS.md` - known limitations
+- `docs/CHANGELOG_TECHNICAL.md` - technical changelog
+- `docs/specs/` - ASL / RSL / case study
+- `docker/README.md` - legacy single-service compose (superseded by root `docker-compose.yml`)
+
+## License
+
+MIT - see [LICENSE](LICENSE).
+
+Author: Denilson Fragoso Da Silva Santos (IST-1113142)
+Advisor: Prof. Alberto Rodrigues da Silva
+Course: MEIC, IST

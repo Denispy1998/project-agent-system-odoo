@@ -1,0 +1,41 @@
+# Runtime dependencies for the Agent Ecosystem v4.0.0-alpha
+# -----------------------------------------------------------------
+# Certified 30/30 on 2026-12-02 (Ubuntu 24.04 WSL2, Python 3.12)
+# Source of truth: `pip freeze` of the certified venv_agents (181 pkgs)
+#
+# Policy:
+#   - Direct dependencies are pinned to the exact certified version.
+#   - Transitive deps are resolved by pip, EXCEPT API-critical ones
+#     (mcp-types must match mcp; langchain-core pinned for 0.3.x stability).
+#   - For byte-for-byte reproduction, use requirements-lock.txt instead.
+#
+# Install (runtime):  pip install -r requirements.txt
+# Install (locked):   pip install -r requirements-lock.txt
+
+# --- LLM orchestration (CrewAI stack) ---
+crewai==0.175.0
+langchain==0.3.27
+langchain-community==0.3.27
+langchain-core==0.3.86
+langchain-groq==0.2.4
+langchain-openai==0.3.30
+langchain-anthropic==0.3.19
+litellm==1.74.9
+
+# --- API layer (FastAPI) ---
+fastapi==0.142.2
+uvicorn==0.54.0
+pydantic==2.13.5
+pydantic-settings==2.15.0
+
+# --- MCP SDK (MUST pin: MCPServer API moved between 2.x minors) ---
+mcp==2.3.0
+mcp-types==2.3.0
+
+# --- HTTP / config ---
+requests==2.34.2
+httpx==0.28.1
+python-dotenv==1.2.4
+
+# --- Dev / test (required by certify.py) ---
+pytest==8.3.4
