@@ -8,6 +8,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$SCRIPT_DIR"
 cd "$REPO_ROOT"
 
+# Prefer python3.12 if available (certified venv was built on 3.12)
+PYTHON_BIN="$(command -v python3.12 || command -v python3)"
+export PYTHON_BIN
+
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; NC='\033[0m'
 info()  { echo -e "${GREEN}[INFO]${NC} $*"; }
 warn()  { echo -e "${YELLOW}[WARN]${NC} $*"; }
@@ -18,7 +22,7 @@ info "Checking prerequisites..."
 for cmd in python3 pip3 git psql curl envsubst; do
   command -v "$cmd" >/dev/null 2>&1 || fail "Missing: $cmd (install with apt)"
 done
-PY_VER=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+PY_VER=$("$PYTHON_BIN" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
 [[ "$PY_VER" == "3.12" ]] || warn "Python 3.12 recommended, found $PY_VER"
 
 # --- 2. .env ----------------------------------------------------------------
@@ -39,7 +43,7 @@ set -a; source .env; set +a
 : "${ODOO_HOME:=$REPO_ROOT/.odoo/odoo19}"
 : "${VENV_ODOO:=$REPO_ROOT/.odoo/venv-19}"
 : "${VENV_AGENTS:=$REPO_ROOT/venv_agents}"
-: "${ODOO_CONF:=$HOME/odoo19.conf}"
+: "${ODOO_CONF:=${ODOO_CONF_PATH:-$HOME/odoo19.conf}}"
 : "${ODOO_LOG:=$HOME/odoo.log}"
 : "${ODOO_ADMIN_PASSWD:=admin}"
 : "${DB_HOST:=localhost}"; : "${DB_PORT:=5432}"
@@ -52,7 +56,7 @@ export REPO_ROOT ODOO_HOME VENV_ODOO VENV_AGENTS ODOO_CONF ODOO_LOG \
 
 # --- 4. venv_agents ---------------------------------------------------------
 info "Setting up venv_agents at $VENV_AGENTS ..."
-[[ -d "$VENV_AGENTS" ]] || python3 -m venv "$VENV_AGENTS"
+[[ -d "$VENV_AGENTS" ]] || "$PYTHON_BIN" -m venv "$VENV_AGENTS"
 "$VENV_AGENTS/bin/pip" install --upgrade pip -q
 "$VENV_AGENTS/bin/pip" install -q -r "$REPO_ROOT/requirements.txt"
 info "venv_agents ready"
@@ -67,7 +71,7 @@ else
 fi
 if [[ ! -d "$VENV_ODOO" ]]; then
   info "Creating Odoo venv at $VENV_ODOO ..."
-  python3 -m venv "$VENV_ODOO"
+  "$PYTHON_BIN" -m venv "$VENV_ODOO"
 fi
 "$VENV_ODOO/bin/pip" install --upgrade pip -q
 "$VENV_ODOO/bin/pip" install -q -r "$ODOO_HOME/requirements.txt"
@@ -115,12 +119,19 @@ info "Module initialized"
 # --- 10. Seed tools ---------------------------------------------------------
 info "Syncing tools for company_id=$DEFAULT_COMPANY_ID ..."
 cd "$REPO_ROOT/agent"
-"$VENV_AGENTS/bin/python" sync_tools.py --company_id="$DEFAULT_COMPANY_ID" || \
-  warn "sync_tools.py failed — run manually after Odoo starts: python sync_tools.py --company_id=$DEFAULT_COMPANY_ID"
+if "$VENV_AGENTS/bin/python" sync_tools.py --company_id="$DEFAULT_COMPANY_ID" 2>/dev/null; then
+  info "Tools synced"
+else
+  warn "Tool sync deferred — MCP servers not running yet (expected during install)."
+  warn "  After 'bash scripts/start_all.sh', run:"
+  warn "    cd agent && ../venv_agents/bin/python sync_tools.py --company_id=$DEFAULT_COMPANY_ID"
+fi
 cd "$REPO_ROOT"
 
 echo ""
 info "✅ Installation complete."
-echo "  Next:  edit .env if needed, then run:  bash scripts/start_all.sh"
+echo "  Next:  1) edit .env if needed"
+echo "         2) bash scripts/start_all.sh"
+echo "         3) cd agent && ../venv_agents/bin/python sync_tools.py --company_id=$DEFAULT_COMPANY_ID"
 echo "  UI:    http://localhost:$ODOO_PORT/assistente"
 echo "  Logs:  /tmp/agents_api.log  /tmp/odoo.log  $ODOO_LOG"

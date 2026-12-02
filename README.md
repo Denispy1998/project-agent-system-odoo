@@ -18,6 +18,7 @@ sudo, internet.
     bash install.sh
     nano .env
     bash scripts/start_all.sh
+    cd agent && ../venv_agents/bin/python sync_tools.py --company_id=1 && cd ..
     # Open http://localhost:8069/assistente  (login: admin / admin)
 
 Stop: `bash scripts/stop_all.sh`
