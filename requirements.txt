@@ -39,3 +39,14 @@ python-dotenv==1.2.4
 
 # --- Dev / test (required by certify.py) ---
 pytest==8.3.4
+
+# --- OpenTelemetry (pinned for fastapi 0.142.2 compatibility) ---
+opentelemetry-api==1.45.0
+opentelemetry-exporter-http-transport==0.66b0
+opentelemetry-exporter-otlp-common==0.66b0
+opentelemetry-exporter-otlp-proto-common==1.45.0
+opentelemetry-exporter-otlp-proto-grpc==1.45.0
+opentelemetry-exporter-otlp-proto-http==1.45.0
+opentelemetry-proto==1.45.0
+opentelemetry-sdk==1.45.0
+opentelemetry-semantic-conventions==0.66b0
