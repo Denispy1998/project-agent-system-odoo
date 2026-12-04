@@ -75,7 +75,7 @@ def test_permission_guard_denies_team_member(monkeypatch):
         raise AssertionError("try_route should NOT be called for a denied write")
     monkeypatch.setattr(orch, "try_route", _boom)
 
-    result = orch.run_orchestrator(
+    result, _ = orch.run_orchestrator(
         user_message="create a new project called Hack",
         user_id=6,
         is_manager=False,
