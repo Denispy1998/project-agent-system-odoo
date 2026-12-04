@@ -1,5 +1,5 @@
 # =============================================================================
-# docker-compose.yml — Full stack for Agent Ecosystem v4.0.0-alpha
+# docker-compose.yml — Full stack for Proger v4.0.0-alpha
 # =============================================================================
 # Usage:
 #   cp .env.example .env    # then edit .env (Groq key, DB creds)

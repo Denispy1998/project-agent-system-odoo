@@ -16,14 +16,14 @@
         </record>
 
         <record id="action_open_ecosystem" model="ir.actions.act_url">
-            <field name="name">AI Ecosystem</field>
+            <field name="name">Proger</field>
             <field name="url">/assistente</field>
             <field name="target">self</field>
         </record>
 
         <!-- Top-level menu -->
         <menuitem id="menu_ai_root"
-                  name="AI Ecosystem"
+                  name="Proger"
                   web_icon="meu_assistente_ia,static/description/icon.png"
                   sequence="10"/>
 

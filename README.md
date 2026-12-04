@@ -1,4 +1,4 @@
-# Agent Ecosystem - Multi-Agent Project Management (v4.0.0-alpha)
+# Proger - AI Project Management Ecosystem (v4.0.0-alpha)
 
 Odoo 19 + FastAPI + CrewAI + MCP. 6 agents, 26 tools, multi-tenant,
 RBAC in 2 layers, tool governance, telemetry. Certified 30/30 by

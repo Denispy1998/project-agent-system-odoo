@@ -12,7 +12,7 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 from agents.orchestrator import run_orchestrator
 from tools.odoo_tools import verify_user_is_manager, _call as _odoo_call
 
-app = FastAPI(title='Project Agent API')
+app = FastAPI(title='Proger API')
 API_VERSION = '4.0.0-alpha'
 
 CACHE_DB = {}
