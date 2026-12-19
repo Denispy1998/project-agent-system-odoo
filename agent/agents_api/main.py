@@ -54,7 +54,7 @@ class ChatRequest(BaseModel):
     model_name: str = 'groq'
     system_prompt: str | None = None
     guardrails: str | None = None
-    allowed_tools: list[str] = []
+    allowed_tools: list[str] | None = None  # None = unrestricted; [] = block all
     agent_id: int = 0
 
 class ChatResponse(BaseModel):
@@ -97,7 +97,7 @@ def run_agent(req: ChatRequest):
     else:
         effective_is_manager = False
 
-    cache_key = get_cache_key(req.message, req.user_id, effective_is_manager, req.model_name, req.system_prompt, req.guardrails, req.company_id, req.workspace_id, allowed_tools=str(sorted(req.allowed_tools)), agent_id=req.agent_id)
+    cache_key = get_cache_key(req.message, req.user_id, effective_is_manager, req.model_name, req.system_prompt, req.guardrails, req.company_id, req.workspace_id, allowed_tools=str(sorted(req.allowed_tools or [])), agent_id=req.agent_id)
     cached_result = get_cached_response(cache_key)
 
     if cached_result:
