@@ -219,7 +219,7 @@ def try_route(message: str, allowed_tools: list = None) -> Optional[str]:
                         break
             
             # Bloquear se a tool não estiver autorizada
-            if allowed_tools is not None:
+            if allowed_tools:  # empty list = no restriction (default schema)
                 norm_allowed = [t.replace('mcp_', '') for t in allowed_tools]
                 norm_tool = tool_name.replace('mcp_', '') if tool_name else None
                 if norm_tool not in norm_allowed:
